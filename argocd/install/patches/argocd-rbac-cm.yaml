@@ -5,6 +5,12 @@ metadata:
 data:
   policy.default: ""
   policy.csv: |-
+    p, curves-dev, projects, get, curves-infra-dev, allow
+    p, curves-dev, applications, get, curves-infra-dev/*, allow
+    p, curves-dev, applications, sync, curves-infra-dev/*, allow
+    p, curves-dev, projects, get, curves-service-dev, allow
+    p, curves-dev, applications, get, curves-service-dev/*, allow
+    p, curves-dev, applications, sync, curves-service-dev/*, allow
     p, role:deployer, applications, sync, */*, allow
     p, role:deployer, applications, get, */*, allow
     p, role:deployer, applications, action/*, */*, allow
