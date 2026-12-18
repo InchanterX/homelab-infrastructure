@@ -98,6 +98,18 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    - name: courses-https
+      protocol: HTTPS
+      port: 80
+      hostname: courses.faberge-eggs.ru
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: courses-tls
+      allowedRoutes:
+        namespaces:
+          from: All
     - name: hack-wildcard-https
       protocol: HTTPS
       port: 443
