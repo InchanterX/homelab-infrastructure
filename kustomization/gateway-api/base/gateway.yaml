@@ -100,7 +100,7 @@ spec:
           from: All
     - name: courses-https
       protocol: HTTPS
-      port: 80
+      port: 443
       hostname: courses.faberge-eggs.ru
       tls:
         mode: Terminate
