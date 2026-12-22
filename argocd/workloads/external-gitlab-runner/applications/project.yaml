@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: external-gitlab-runner
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Independent runner for an external GitLab
+  sourceRepos:
+    - https://github.com/InchanterX/homelab-infrastructure.git
+    - https://charts.gitlab.io/
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: external-gitlab-runner
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
