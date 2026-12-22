@@ -1,6 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - gitlab-ca.yaml
   - external-gitlab-runner-auth.yaml
   - vpn-auth.yaml
   - service.yaml

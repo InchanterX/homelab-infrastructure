@@ -52,3 +52,5 @@ resources:
 
 metrics:
   enabled: false
+
+certsSecretName: external-gitlab-ca
