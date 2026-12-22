@@ -4,6 +4,7 @@ metadata:
   name: gitlab-vpn
   namespace: external-gitlab-runner
 spec:
+  clusterIP: 10.96.0.12
   selector:
     app: gitlab-vpn
   ports:

@@ -2,7 +2,7 @@ gitlabUrl: https://kubsec-gitlab.innoca.local
 
 # Bootstrap replaces this loopback address with the gitlab-vpn Service IP.
 hostAliases:
-  - ip: "127.0.0.1" # gitlab-vpn
+  - ip: "10.96.0.12" # gitlab-vpn
     hostnames: ["kubsec-gitlab.innoca.local"]
 
 concurrent: 2
