@@ -11,28 +11,32 @@ Group runner создан в GitLab. Задания без тегов разре
 
 ## Подключение
 
-1. Проверить доступ через OpenVPN из pod в целевом namespace после его создания.
-   Для предварительной проверки можно использовать namespace `default`.
+1. Внутренний адрес `kubsec-gitlab.innoca.local` по умолчанию — `10.10.146.253`.
+   При смене адреса проверить его через `nslookup kubsec-gitlab.innoca.local` с активным VPN.
+   Использовать доверенный профиль OpenVPN TUN
+   со встроенными сертификатами и ключами, без внешних файлов и скриптов.
+   Хранить профиль вне репозитория. Проверить контекст целевого кластера.
 
    ```sh
-   kubectl run external-gitlab-check --image=curlimages/curl:8.12.1 --restart=Never --rm -i -- --max-time 10 -sSI https://kubsec-gitlab.innoca.local/users/sign_in
+   kubectl config current-context
    ```
 
-   При ошибке разрешения имени проверить доступ к корпоративному DNS через VPN
-   и пересылку запросов зоны `innoca.local` в CoreDNS. При ошибке доверия
-   к сертификату запросить публичную цепочку корпоративного CA.
-2. На машине с Bash, kubectl, kubeseal и доступом к нужному кластеру выполнить:
+2. Из корня репозитория на Linux с kubectl и kubeseal выполнить
 
    ```sh
-   bash scripts/external-gitlab-runner-secrets.sh
+   bash scripts/external-gitlab-runner-secrets.sh ~/client.ovpn
    ```
 
-   Скрипт показывает текущий context, скрыто запрашивает токен и создаёт
-   SealedSecret с привязкой к имени и namespace. На диск записывается только
-   шифротекст. По умолчанию используется контроллер `sealed-secrets-controller`
-   в `infrastructure-dev`; переопределение через `CONTROLLER_NAME` и
-   `CONTROLLER_NAMESPACE`. Скрипт заменяет только секрет этого runner и его
-   список ресурсов, существующие секреты GitLab не затрагивает.
+   Ввести токен runner, нажать Enter для подтверждения IPv4 GitLab
+   (или указать новый адрес), затем ввести логин и пароль VPN.
+   Скрипт создаёт два SealedSecret локально. Он читает список Service во всех
+   namespace и записывает один ClusterIP в service.yaml и values. Приоритет
+   имеет действующий адрес gitlab-vpn, затем адрес из Git. Для первой установки
+   скрипт ищет свободный IP рядом с адресом kubernetes.default (IPv4 .1,
+   подсеть /28 или крупнее). Для другой схемы заранее задать свободный
+   spec.clusterIP в service.yaml. Адрес резервируется только при синхронизации.
+   При смене VPN-секрета
+   после синхронизации перезапустить Deployment gitlab-vpn.
 3. Проверить diff, закоммитить и отправить конфигурацию в `main`.
    Приложение находится в `argocd/workloads/external-gitlab-runner`, отдельно
    от общего списка `argocd/applications`. Один раз подключить родительское
@@ -43,12 +47,18 @@ Group runner создан в GitLab. Задания без тегов разре
    ```
 
    Оно автоматически создаст AppProject и дочернее Application из `applications`.
-4. В Argo CD вручную синхронизировать `external-gitlab-runner`.
-   Автосинхронизация отключена. Секрет применяется раньше Helm-ресурсов.
+4. Дождаться автоматической синхронизации `external-gitlab-runner`.
+   Argo CD создаёт namespace, применяет SealedSecret и разворачивает Service,
+   VPN и runner. При восстановлении из Git повторить шаг 3 с установленными
+   Argo CD и Sealed Secrets. Нужны прежние ключи контроллера и доступный
+   ClusterIP в диапазоне Service нового кластера. Если ключи утрачены,
+   заново зашифровать секреты по шагу 2. Если IP занят или вне диапазона,
+   выбрать свободный адрес в service.yaml и обновить hostAliases в values.
 5. Проверить pod и логи:
 
    ```sh
    kubectl -n external-gitlab-runner get pods
+   kubectl -n external-gitlab-runner logs deployment/gitlab-vpn
    kubectl -n external-gitlab-runner logs deployment/external-gitlab-runner
    ```
 
@@ -67,13 +77,17 @@ Group runner создан в GitLab. Задания без тегов разре
 Kubernetes executor создаёт pod на каждое задание в отдельном namespace.
 Одновременно запускаются максимум два задания. Privileged выключен,
 RBAC ограничен namespace; Docker-in-Docker с privileged требует отдельного решения.
-Кеш S3, приватный CA и VPN здесь не настроены.
 
-Namespace не изолирует сеть и ноды от остального homelab. NetworkPolicy в этом
-приложении пока нет: ограничения исходящего трафика нужно настроить под известные
-адреса GitLab, registry и зависимости, с учётом возможностей CNI.
-Внешнему GitLab не нужен входящий доступ к Kubernetes API или ingress runner;
-runner и job pod должны иметь исходящий доступ к GitLab и используемым сервисам.
+Один pod gitlab-vpn открывает туннель и пересылает TCP только к указанному
+IPv4 GitLab на порт 443. TLS завершается на GitLab. Маршрут /32 находится
+в сетевом пространстве pod. Шлюзу нужны NET_ADMIN, доступ к /dev/net/tun
+в runtime и доступ к репозиториям Alpine для установки пакетов при старте.
+Проверить в логах OpenVPN сообщение Initialization Sequence Completed.
+При ошибке x509 потребуется цепочка CA GitLab. Отдельные внутренние registry,
+S3 и другие домены через шлюз не маршрутизируются.
 
+NetworkPolicy ограничивает вход на шлюз pod-ами этого namespace.
+Исходящий доступ заданий к остальному homelab не ограничен этой политикой.
+Перед запуском проверить, какие проекты группы могут выполнять задания.
 Документация: [Helm chart](https://docs.gitlab.com/runner/install/kubernetes/),
 [создание runner и authentication token](https://docs.gitlab.com/ci/runners/new_creation_workflow/).

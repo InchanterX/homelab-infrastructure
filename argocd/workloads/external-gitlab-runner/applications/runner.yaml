@@ -24,8 +24,14 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: external-gitlab-runner
-  # First sync is manual: configure the URL and generate the SealedSecret first.
   syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    managedNamespaceMetadata:
+      labels:
+        app.kubernetes.io/part-of: external-gitlab-runner
     syncOptions:
       - CreateNamespace=true
     retry:

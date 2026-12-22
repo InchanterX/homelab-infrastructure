@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitlab-vpn
+  namespace: external-gitlab-runner
+spec:
+  selector:
+    app: gitlab-vpn
+  ports:
+    - port: 443
+      targetPort: 8443
