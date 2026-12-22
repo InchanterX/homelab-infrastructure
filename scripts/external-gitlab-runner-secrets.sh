@@ -122,6 +122,9 @@ resources:
   - service.yaml
   - vpn.yaml
 EOF
+if [[ -f "$OUT/gitlab-ca.yaml" ]]; then
+  printf '  - gitlab-ca.yaml\n' >> "$STAGE/kustomization.yaml"
+fi
 mv -- "$STAGE/values.yaml" "$VALUES"
 mv -- "$STAGE/service.yaml" "$OUT/service.yaml"
 mv -- "$STAGE/vpn-auth.yaml" "$OUT/vpn-auth.yaml"
