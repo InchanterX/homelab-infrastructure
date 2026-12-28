@@ -1,0 +1,35 @@
+forgejoUrl: https://git.faberge-eggs.ru/
+gatewayIP: "192.168.0.240"
+jobsNamespace: forgejo-jobs
+label: forgejo-k8s
+
+runner:
+  image: code.forgejo.org/forgejo/runner:13.3.0@sha256:99467ac759767c1e47088d766dc452d70a64cd737b077e9a374cf97927c2f015
+  capacity: 2
+  timeout: 1h
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 1Gi
+
+plugin:
+  image: code.forgejo.org/eleboucher/runner-k8s-plugin:13.3.1@sha256:efb3dedcdd60ce99243dd3d560bf1fad2a06bb1f27a689feb9a220b84e3497e2
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+job:
+  image: docker.io/library/node:24.24.0-bookworm@sha256:94e2ee3f505eff24c7ce2b866a6df9285f9652c42c9beefd1070ec3effc13e1f
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "2"
+      memory: 2Gi
+      ephemeral-storage: 8Gi

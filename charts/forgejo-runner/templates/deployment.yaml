@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: forgejo-runner
+spec:
+  replicas: {{ if .Values.registration }}1{{ else }}0{{ end }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: forgejo-runner
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: forgejo-runner
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/config.yaml") . | sha256sum }}
+        checksum/auth: {{ .Values.registration | toJson | sha256sum }}
+    spec:
+      serviceAccountName: forgejo-runner
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 240
+      hostAliases:
+        - ip: {{ .Values.gatewayIP | quote }}
+          hostnames:
+            - {{ (urlParse .Values.forgejoUrl).hostname }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: k8s-plugin
+          restartPolicy: Always
+          image: {{ .Values.plugin.image }}
+          args: ["--listen", "unix:///plugin/runner.sock"]
+          startupProbe:
+            exec:
+              command: ["/bin/sh", "-ec", "test -S /plugin/runner.sock"]
+            periodSeconds: 2
+            failureThreshold: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.plugin.resources | nindent 12 }}
+          volumeMounts:
+            - name: api
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+            - name: plugin
+              mountPath: /plugin
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+              readOnly: true
+            - name: plugin-tmp
+              mountPath: /tmp
+      containers:
+        - name: runner
+          image: {{ .Values.runner.image }}
+          args: ["forgejo-runner", "daemon", "--config", "/config/runner.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.runner.resources | nindent 12 }}
+          volumeMounts:
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
+            - name: plugin
+              mountPath: /plugin
+            - name: config
+              mountPath: /config
+              readOnly: true
+            - name: data
+              mountPath: /data
+            - name: runner-tmp
+              mountPath: /tmp
+      volumes:
+        - name: credentials
+          secret:
+            secretName: forgejo-runner-auth
+            defaultMode: 0440
+        - name: config
+          configMap:
+            name: forgejo-runner-config
+        - name: plugin
+          emptyDir: {}
+        - name: data
+          emptyDir: {}
+        - name: runner-tmp
+          emptyDir: {}
+        - name: plugin-tmp
+          emptyDir: {}
+        # Only the Kubernetes plugin needs the pod's short-lived API token.
+        - name: api
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace

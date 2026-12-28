@@ -1,0 +1,7 @@
+apiVersion: v2
+name: forgejo-runner
+description: Forgejo Actions runner with a Kubernetes job backend
+type: application
+version: 0.1.0
+appVersion: "13.3.0"
+kubeVersion: ">=1.29.0-0"

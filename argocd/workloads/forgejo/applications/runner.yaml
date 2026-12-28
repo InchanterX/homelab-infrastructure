@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: forgejo-runner
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  project: forgejo
+  sources:
+    - repoURL: https://github.com/InchanterX/homelab-infrastructure.git
+      targetRevision: main
+      path: charts/forgejo-runner
+      helm:
+        releaseName: forgejo-runner
+        valueFiles:
+          - $values/helm-values/forgejo/runner.yaml
+          - $values/helm-values/forgejo/runner-auth.yaml
+    - repoURL: https://github.com/InchanterX/homelab-infrastructure.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: forgejo-runner
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

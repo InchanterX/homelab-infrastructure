@@ -16,6 +16,10 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: 'forgejo'
+    - server: https://kubernetes.default.svc
+      namespace: forgejo-runner
+    - server: https://kubernetes.default.svc
+      namespace: forgejo-jobs
 
   clusterResourceWhitelist:
     - group: ''
