@@ -21,6 +21,11 @@ spec:
         config:
           gatewayAPI:
             enabled: true
+        # Forward Cloudflare DNS-01 API traffic through Nginx on the WireGuard peer.
+        hostAliases:
+          - ip: "10.8.0.1"
+            hostnames:
+              - api.cloudflare.com
 
   destination:
     server: https://kubernetes.default.svc
