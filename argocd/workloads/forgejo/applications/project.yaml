@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: forgejo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Project for Forgejo and its components
+
+  sourceRepos:
+    - https://github.com/InchanterX/homelab-infrastructure.git
+    - code.forgejo.org/forgejo-helm
+    - registry-1.docker.io/cloudpirates
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: 'forgejo'

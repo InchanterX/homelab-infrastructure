@@ -110,6 +110,18 @@ spec:
       allowedRoutes:
         namespaces:
           from: All
+    - name: git-https
+      protocol: HTTPS
+      port: 443
+      hostname: git.faberge-eggs.ru
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: git-tls
+      allowedRoutes:
+        namespaces:
+          from: All
     - name: hack-wildcard-https
       protocol: HTTPS
       port: 443

@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: forgejo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io/foreground
+spec:
+  project: forgejo
+
+  sources:
+    - repoURL: code.forgejo.org/forgejo-helm
+      targetRevision: 17.3.5
+      chart: forgejo
+      helm:
+        releaseName: forgejo
+        valueFiles:
+          - $values/helm-values/forgejo/forgejo.yaml
+    - repoURL: https://github.com/InchanterX/homelab-infrastructure.git
+      targetRevision: main
+      ref: values
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: forgejo
+
+  revisionHistoryLimit: 10
+  info:
+    - name: 'Forgejo Application:'
+      value: 'https://github.com/InchanterX/homelab-infrastructure/argocd/workloads/forgejo/applications/forgejo.yaml'
+
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: true
+      allowEmpty: false
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

@@ -1,0 +1,40 @@
+fullnameOverride: forgejo-postgresql
+
+image:
+  registry: docker.io
+  repository: postgres
+  tag: "18.7"
+
+replicaCount: 1
+
+auth:
+  username: postgres
+  database: postgres
+  existingSecret: forgejo-postgresql-admin
+  secretKeys:
+    adminPasswordKey: postgres-password
+
+customUser:
+  existingSecret: forgejo-db
+  secretKeys:
+    name: username
+    database: database
+    password: password
+
+service:
+  type: ClusterIP
+  port: 5432
+
+persistence:
+  enabled: true
+  storageClass: local-path-retain
+  size: 10Gi
+  accessModes:
+    - ReadWriteOnce
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi

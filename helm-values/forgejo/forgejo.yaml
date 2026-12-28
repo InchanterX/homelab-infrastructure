@@ -1,0 +1,105 @@
+fullnameOverride: forgejo
+
+replicaCount: 1
+
+strategy:
+  type: Recreate
+
+image:
+  registry: code.forgejo.org
+  repository: forgejo/forgejo
+  tag: "15.0.15"
+  rootless: true
+  pullPolicy: IfNotPresent
+
+persistence:
+  enabled: true
+  create: true
+  mount: true
+  claimName: forgejo-data
+  storageClass: local-path-retain
+  size: 20Gi
+  accessModes:
+    - ReadWriteOnce
+
+service:
+  http:
+    type: ClusterIP
+    port: 3000
+  ssh:
+    type: ClusterIP
+
+ingress:
+  enabled: false
+
+httpRoute:
+  enabled: false
+
+tcpRoute:
+  enabled: false
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+gitea:
+  admin:
+    existingSecret: forgejo-admin
+    email: "inchanterx@gmail.com"
+    passwordMode: initialOnlyRequireReset
+
+  config:
+    APP_NAME: Forgejo
+    RUN_MODE: prod
+
+    server:
+      DOMAIN: git.faberge-eggs.ru
+      ROOT_URL: https://git.faberge-eggs.ru/
+      PROTOCOL: http
+      HTTP_PORT: 3000
+      DISABLE_SSH: true
+      START_SSH_SERVER: false
+      LFS_START_SERVER: true
+
+    database:
+      DB_TYPE: postgres
+      HOST: forgejo-postgresql:5432
+      NAME: forgejo
+      USER: forgejo
+      SSL_MODE: disable
+
+    service:
+      DISABLE_REGISTRATION: true
+      REQUIRE_SIGNIN_VIEW: true
+
+    security:
+      INSTALL_LOCK: true
+
+    actions:
+      ENABLED: true
+
+    log:
+      LEVEL: Info
+      MODE: console
+
+  additionalConfigFromEnvs:
+    - name: FORGEJO__DATABASE__PASSWD
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-db
+          key: password
+
+    - name: FORGEJO__SECURITY__SECRET_KEY
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-security
+          key: SECRET_KEY
+
+    - name: FORGEJO__SECURITY__INTERNAL_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: forgejo-security
+          key: INTERNAL_TOKEN
