@@ -16,3 +16,7 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: 'forgejo'
+
+  clusterResourceWhitelist:
+    - group: ''
+      kind: Namespace
