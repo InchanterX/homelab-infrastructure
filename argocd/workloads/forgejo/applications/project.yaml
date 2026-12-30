@@ -20,6 +20,8 @@ spec:
       namespace: forgejo-runner
     - server: https://kubernetes.default.svc
       namespace: forgejo-jobs
+    - server: https://kubernetes.default.svc
+      namespace: buildkit
 
   clusterResourceWhitelist:
     - group: ''

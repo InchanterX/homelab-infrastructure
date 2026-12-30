@@ -1,0 +1,61 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: buildkit-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-ca
+spec:
+  secretName: buildkit-ca
+  isCA: true
+  commonName: buildkit-ca
+  duration: 43800h
+  renewBefore: 720h
+  privateKey:
+    rotationPolicy: Never
+  issuerRef:
+    name: buildkit-bootstrap
+    kind: Issuer
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: buildkit-ca
+spec:
+  ca:
+    secretName: buildkit-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-server
+spec:
+  secretName: buildkit-server
+  issuerRef:
+    name: buildkit-ca
+    kind: Issuer
+  dnsNames:
+    - buildkitd.buildkit.svc
+    - buildkitd.buildkit.svc.cluster.local
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-client
+spec:
+  secretName: buildkit-client
+  commonName: forgejo-ci
+  issuerRef:
+    name: buildkit-ca
+    kind: Issuer
+  usages:
+    - digital signature
+    - client auth
