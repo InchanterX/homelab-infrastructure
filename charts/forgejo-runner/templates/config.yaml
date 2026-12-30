@@ -50,6 +50,10 @@ data:
       - name: main
         image: {{ .Values.job.image }}
         imagePullPolicy: IfNotPresent
+        # Plugin copyin extracts Actions as UID 0 without CAP_CHOWN.
+        env:
+          - name: TAR_OPTIONS
+            value: "--no-same-owner"
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
