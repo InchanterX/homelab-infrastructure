@@ -27,7 +27,9 @@ service:
     type: ClusterIP
     port: 3000
   ssh:
-    type: ClusterIP
+    type: NodePort
+    port: 2222
+    nodePort: 30222
 
 ingress:
   enabled: false
@@ -60,8 +62,12 @@ gitea:
       ROOT_URL: https://git.faberge-eggs.ru/
       PROTOCOL: http
       HTTP_PORT: 3000
-      DISABLE_SSH: true
-      START_SSH_SERVER: false
+      DISABLE_SSH: false
+      START_SSH_SERVER: true
+      SSH_DOMAIN: git.faberge-eggs.ru
+      SSH_PORT: 2222
+      SSH_LISTEN_PORT: 2222
+      BUILIN_SSH_SERVER_USER: git
       LFS_START_SERVER: true
 
     database:
